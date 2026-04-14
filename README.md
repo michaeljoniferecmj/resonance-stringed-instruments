@@ -1,6 +1,19 @@
 # Resonance Stringed Instruments — Automated Inquiry & Repair Triage System
 
-An n8n workflow that ingests repair, sales, and appraisal inquiries from Resonance Stringed Instruments' website form, validates the payload, classifies each inquiry into one of three service tracks (Urgent Repair, Sales/Consignment, General Appraisal), reads workshop capacity and turnaround data from a Google Sheet, creates a tracked project-board card, and emails the customer a branded confirmation with a tracking ID. Unclassified or malformed submissions are diverted to a dead-letter path with Discord alerts so the shop never loses a lead.
+An n8n workflow that ingests repair, sales, and appraisal inquiries from Resonance Stringed Instruments' intake form, validates the payload, classifies each inquiry into one of three service tracks, reads live workshop capacity from a Google Sheet, creates a tracked project-board card, and emails the customer a branded confirmation with a unique tracking ID. Unclassified or malformed submissions are diverted to a dead-letter path with Discord alerts so the shop never loses a lead.
+
+---
+
+## System Documentation
+
+📄 **[Download Full System Documentation PDF](resonance-strings-system-documentation.pdf)** — 7-page annotated walkthrough of every execution path with screenshots.
+
+---
+
+## Workflow Canvas
+
+![Full Workflow Canvas — Urgent Repair Track Active](screenshots/Success%20for%20set%20turn%20around%20Urgent.jpg)
+*Full n8n canvas — 23 nodes across 5 execution paths. Execution #2297 | 7.137s | Urgent Repair track active.*
 
 ---
 
@@ -15,7 +28,7 @@ An n8n workflow that ingests repair, sales, and appraisal inquiries from Resonan
                 FAIL           PASS
                   |              |
                   v              v
-            Dead Letter      Enrich + Tracking ID
+            Dead Letter      Enrich + Tracking ID (RSI-YYMMDD-XXXX)
             (Discord)              |
                                    v
                          Classify Inquiry (Switch)
@@ -42,40 +55,82 @@ An n8n workflow that ingests repair, sales, and appraisal inquiries from Resonan
 
 ## Quick Start
 
-1. **Import the workflow** -- In n8n, open `Workflows → Import from File`, select `workflow/resonance-stringed-instruments.json`.
-2. **Configure credentials** -- Create two credentials in n8n: `RSI Google Sheets` (Google Sheets OAuth2) and `RSI SMTP` (SMTP). Paste Discord webhook URLs into Node 04 (Dead Letter Missing Fields) and Node 08 (Dead Letter Unclassified).
-3. **Set Sheet IDs** -- Replace `YOUR_CAPACITY_SHEET_ID` and `YOUR_PROJECT_BOARD_SHEET_ID` placeholders in all Google Sheets nodes with the two sheet IDs you create in [`docs/setup-guide.md`](docs/setup-guide.md).
-4. **Activate and test** -- Toggle the workflow active, copy the production webhook URL, and fire the sample payloads in `sample-data/curl-test-commands.sh`.
+1. **Import the workflow** — In n8n, open `Workflows → Import from File`, select `workflow/Resonance Stringed Instruments — Inquiry Triage.json`.
+2. **Configure credentials** — Create `RSI Google Sheets` (Google Sheets OAuth2) and `RSI SMTP` (SMTP). Paste your Discord webhook URLs into Node 04 and Node 08.
+3. **Set Sheet IDs** — Replace `YOUR_CAPACITY_SHEET_ID` and `YOUR_PROJECT_BOARD_SHEET_ID` in all Google Sheets nodes with your actual sheet IDs.
+4. **Activate and test** — Toggle the workflow active, copy the production webhook URL, and fire the payloads in `sample-data/curl-test-commands.sh`.
 
-For the full step-by-step setup, see [`docs/setup-guide.md`](docs/setup-guide.md).
+Full step-by-step deployment: [`docs/setup-guide.md`](docs/setup-guide.md)
+
+---
+
+## Execution Paths
+
+### Urgent Repair Track
+
+![Urgent Repair Execution](screenshots/Success%20for%20set%20turn%20around%20Urgent.jpg)
+*Execution #2297 | 7.137s — Urgent track active (top lane). Triggered by keywords: crack, broken, bridge, sound post, bow rehair, emergency, asap, peg, fracture, structural.*
+
+**Project Board:** Priority `High` · Due Date `+3 days` · Status `Open`
+
+---
+
+### Sales / Consignment Track
+
+![Sales Consignment Execution](screenshots/Success%20for%20set%20turn%20around%20sales.jpg)
+*Execution #2304 | 7.548s — Sales track active (middle lane). Triggered by keywords: sell, consign, consignment, buy, purchase, listing, trade, commission, acquisition.*
+
+**Project Board:** Priority `Medium` · Due Date `+7 days` · Status `Open`
+
+---
+
+### General Appraisal Track
+
+![General Appraisal Execution](screenshots/Success%20for%20set%20turn%20around%20Appraisal.jpg)
+*Execution #2318 | 3.302s — Appraisal track active (bottom lane). Triggered by keywords: appraise, appraisal, value, worth, insurance, certificate, provenance, authenticate, condition report, heritage.*
+
+**Project Board:** Priority `Low` · Due Date `+14 days` · Status `Open`
+
+---
+
+### Dead Letter — Missing Required Fields
+
+![Dead Letter Missing Fields](screenshots/Dead%20letter%20missing%20fields%20path.jpg)
+*Execution #2334 | 456ms — Fires when any of the 6 required fields (name, email, phone, instrumentType, description, repairType) is absent. Sends an amber Discord embed to the PM. No customer email sent.*
+
+---
+
+### Dead Letter — Unclassified Inquiry
+
+![Dead Letter Unclassified](screenshots/Unclassified%20Alert%20Path.jpg)
+*Execution #2327 | 416ms — Fires when all fields are valid but no keyword regex matches. Tracking ID is still generated. Sends a purple Discord embed with full inquiry context so the PM can classify manually.*
 
 ---
 
 ## Webhook Payload Schema
 
-The intake webhook accepts a JSON `POST` with the following fields:
-
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `name` | string | Yes | Customer's full name. Used in the confirmation email greeting. |
-| `email` | string | Yes | Contact email address. Used to send the tracking-ID confirmation. |
-| `phone` | string | No | Contact phone. Stored on the project-board card; not used for routing. |
-| `instrumentType` | string | Yes | Instrument family (e.g., `Violin`, `Viola`, `Cello`, `Bass`). Free-form; used in template body and capacity lookup. |
-| `repairType` | string | Yes | Short label for the issue (e.g., `bow rehair`, `crack repair`, `appraisal`). Concatenated into `classificationText`. |
-| `description` | string | No | Free-form details from the customer. Concatenated into `classificationText`. |
-| `urgency` | string | No | Optional self-declared urgency (`urgent`, `soon`, `whenever`). Concatenated into `classificationText`; helps the Switch node. |
+| `name` | string | Yes | Customer's full name |
+| `email` | string | Yes | Contact email — used for auto-response |
+| `phone` | string | Yes | Contact phone — stored on project board card |
+| `instrumentType` | string | Yes | e.g. `Violin`, `Viola`, `Cello`, `Double Bass` |
+| `repairType` | string | Yes | e.g. `crack repair`, `bow rehair`, `consignment`, `appraisal` |
+| `description` | string | Yes | Free-text details — used in classification |
+| `urgency` | string | No | e.g. `urgent`, `asap`, `flexible` |
+| `budget` | string | No | Customer's budget expectation |
 
-Example payload:
-
+Example:
 ```json
 {
-  "name": "Evelyn Harper",
-  "email": "evelyn.harper@example.com",
-  "phone": "+1-555-0112",
-  "instrumentType": "Violin",
+  "name": "Marguerite Holloway",
+  "email": "m.holloway@orchestramail.com",
+  "phone": "+1-555-0178",
+  "instrumentType": "Cello",
   "repairType": "crack repair",
-  "description": "There is a visible crack near the f-hole after a temperature change.",
-  "urgency": "urgent"
+  "description": "Top plate has a hairline crack near the bass bar. I have a concert in 4 days.",
+  "urgency": "asap",
+  "budget": "open"
 }
 ```
 
@@ -83,71 +138,63 @@ Example payload:
 
 ## Classification Tracks
 
-The `Classify Inquiry` Switch node (Node 05) evaluates a lowercased `classificationText` (repairType + description + urgency) against three regex streams in priority order. The first match wins; if nothing matches, the payload is routed to the Dead Letter path.
+| Priority | Track | Keywords | Priority | Due Date |
+|----------|-------|----------|----------|----------|
+| 1 | Urgent Repair | crack, broken, bridge, sound post, bow rehair, peg, emergency, urgent, asap, fracture, structural | High | +3 days |
+| 2 | Sales/Consignment | sell, consign, buy, purchase, listing, trade, commission, acquisition | Medium | +7 days |
+| 3 | General Appraisal | appraise, value, worth, insurance, certificate, provenance, authenticate, condition report, heritage | Low | +14 days |
+| — | Unclassified | No match → Dead Letter | — | — |
 
-| Priority | Track | Match Cue (summary) | Downstream |
-|----------|-------|---------------------|------------|
-| 1 | Urgent Repair | `crack`, `bow rehair`, `bridge`, `sound ?post`, `peg`, `urgent`, `varnish` | Capacity lookup → card → urgent-repair email |
-| 2 | Sales/Consignment | `sell`, `consign`, `purchase`, `buy`, `for sale`, `trade` | Capacity lookup → card → sales email |
-| 3 | General Appraisal | `apprais`, `valuation`, `worth`, `authenticate`, `certificate`, `general` | Capacity lookup → card → appraisal email |
-| -- | Unclassified | No regex match | Dead Letter (Discord alert) |
-
-Full regex sources and rationale are documented in [`docs/classification-rules.md`](docs/classification-rules.md).
-
----
-
-## Routing Outcomes
-
-| Outcome | Trigger | Project Board Card | Email | Notification |
-|---------|---------|--------------------|-------|--------------|
-| **Urgent Repair** | Regex stream 1 match | Created with `Category: Urgent Repair` | Urgent Repair template | -- |
-| **Sales / Consignment** | Regex stream 2 match | Created with `Category: Sales/Consignment` | Sales template | -- |
-| **General Appraisal** | Regex stream 3 match | Created with `Category: General Appraisal` | Appraisal template | -- |
-| **Missing Fields** | Validation FALSE branch | -- | -- | Discord (Dead Letter channel) |
-| **Unclassified** | No Switch match | -- | -- | Discord (Dead Letter channel) |
+Full regex and edge case documentation: [`docs/classification-rules.md`](docs/classification-rules.md)
 
 ---
 
 ## Google Sheets Structure
 
-The workflow reads from and writes to two Google Sheets.
-
-| Sheet | Tab | Populated By | Purpose |
-|-------|-----|--------------|---------|
-| `RSI Workshop Capacity` | `Capacity` | Manual (weekly updates by shop lead) | Lookup table for turnaround days, queue status, and workshop notes |
-| `RSI Project Board` | `Project Board` | All three category tracks | Single source of truth for active inquiries and their status |
-
-Full column definitions and sample rows are in [`docs/workflow-overview.md`](docs/workflow-overview.md#data-schemas).
+| Sheet Tab | Populated By | Purpose |
+|-----------|-------------|---------|
+| `Capacity` | Manual (weekly by shop lead) | Turnaround days, queue status, workshop notes per repair type |
+| `Project Board` | Workflow (all 3 tracks) | Live inquiry board — one row per submission |
 
 ---
 
-## Project Directory Tree
+## Documentation
+
+| File | Description |
+|------|-------------|
+| 📄 [System Documentation PDF](resonance-strings-system-documentation.pdf) | Full annotated PDF with execution screenshots |
+| 📋 [Workflow Overview](docs/workflow-overview.md) | Architecture, all 23 nodes, data schemas |
+| 🛠 [Setup Guide](docs/setup-guide.md) | Step-by-step deployment and credential setup |
+| 🔍 [Classification Rules](docs/classification-rules.md) | Regex logic, priority order, edge cases, how to extend |
+| ✉️ [Email Templates](docs/email-templates.md) | Full HTML source for all 3 customer confirmation emails |
+
+---
+
+## Project Structure
 
 ```
 resonance-stringed-instruments/
-├── README.md                                     # This file
 ├── workflow/
-│   └── resonance-stringed-instruments.json       # n8n workflow export (23 nodes)
+│   └── Resonance Stringed Instruments — Inquiry Triage.json
 ├── docs/
-│   ├── workflow-overview.md                      # Architecture, node reference, schemas
-│   ├── setup-guide.md                            # Step-by-step deployment
-│   ├── classification-rules.md                   # Regex streams, priority, edge cases
-│   └── email-templates.md                        # Full HTML sources for all 3 templates
+│   ├── workflow-overview.md
+│   ├── setup-guide.md
+│   ├── classification-rules.md
+│   └── email-templates.md
 ├── sample-data/
-│   ├── urgent-crack-repair.json                  # Urgent-Repair happy path
-│   ├── consignment-inquiry.json                  # Sales/Consignment happy path
-│   ├── appraisal-request.json                    # Appraisal happy path
-│   ├── missing-fields.json                       # Validation failure test
-│   ├── unclassified.json                         # No-regex-match dead-letter test
-│   └── curl-test-commands.sh                     # Ready-to-run curl tests
-└── screenshots/                                  # Workflow & sheet screenshots
+│   ├── urgent-repair-payload.json
+│   ├── sales-consignment-payload.json
+│   ├── general-appraisal-payload.json
+│   ├── dead-letter-missing-fields.json
+│   ├── dead-letter-unclassified.json
+│   └── curl-test-commands.sh
+├── screenshots/
+│   ├── Success for set turn around Urgent.jpg
+│   ├── Success for set turn around sales.jpg
+│   ├── Success for set turn around Appraisal.jpg
+│   ├── Dead letter missing fields path.jpg
+│   └── Unclassified Alert Path.jpg
+├── resonance-strings-system-documentation.pdf
+├── system-documentation.html
+└── README.md
 ```
-
----
-
-## Documentation Index
-
-- [Workflow Architecture Overview](docs/workflow-overview.md) -- All 23 nodes, the five routing paths, data schemas, error handling.
-- [Setup Guide](docs/setup-guide.md) -- Credentials, sheet creation, webhook activation, weekly maintenance.
-- [Classification Rules](docs/classification-rules.md) -- Regex streams, priority order, edge cases, how to extend.
-- [Email Templates](docs/email-templates.md) -- Full HTML source for all three customer confirmation emails.

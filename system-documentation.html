@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Resonance Stringed Instruments — System Documentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #1a1a2e;
+    --navy-soft: #232340;
+    --accent: #2ecc71;
+    --accent-dark: #27ae60;
+    --page-bg: #f8f9fa;
+    --paper: #ffffff;
+    --text: #222;
+    --muted: #5a5a6a;
+    --border: #e3e3ea;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--page-bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11pt;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 0.4in auto;
+    background: var(--paper);
+    padding: 0.6in 0.7in 0.8in 0.7in;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    position: relative;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page:last-child { page-break-after: auto; }
+
+  /* Cover */
+  .cover {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 1.2in 0.9in;
+  }
+  .cover .eyebrow {
+    font-size: 11pt;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--accent-dark);
+    font-weight: 600;
+    margin-bottom: 0.6in;
+  }
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 48pt;
+    font-weight: 900;
+    line-height: 1.05;
+    color: var(--navy);
+    margin: 0 0 0.25in 0;
+    letter-spacing: -0.01em;
+  }
+  .cover h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22pt;
+    font-weight: 600;
+    color: var(--navy-soft);
+    margin: 0 0 0.15in 0;
+    font-style: italic;
+  }
+  .cover h3 {
+    font-family: 'Inter', sans-serif;
+    font-size: 13pt;
+    font-weight: 500;
+    color: var(--muted);
+    margin: 0 0 0.5in 0;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .cover hr {
+    width: 120px;
+    height: 3px;
+    background: var(--accent);
+    border: none;
+    margin: 0.35in auto;
+  }
+  .cover .date {
+    font-size: 12pt;
+    color: var(--navy);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .cover .desc {
+    max-width: 5.2in;
+    margin: 0.5in auto 0;
+    color: var(--muted);
+    font-size: 11pt;
+    line-height: 1.7;
+  }
+  .cover .footer-mark {
+    margin-top: auto;
+    padding-top: 0.8in;
+    font-size: 9pt;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Standard page header bar */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 9pt;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.3in;
+    border-left: 4px solid var(--accent);
+  }
+  .page-header .left { font-weight: 500; opacity: 0.85; }
+  .page-header .right { font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; }
+
+  /* Section title */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24pt;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0 0 0.1in 0;
+    line-height: 1.15;
+  }
+  .section-subtitle {
+    font-size: 10pt;
+    color: var(--accent-dark);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.25in;
+  }
+
+  /* Image */
+  .figure {
+    margin: 0.2in 0 0.3in 0;
+    text-align: center;
+  }
+  .figure img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(26,26,46,0.10);
+  }
+  .figure .caption {
+    font-size: 9pt;
+    color: var(--muted);
+    margin-top: 10px;
+    font-style: italic;
+  }
+
+  /* Body text */
+  .body-text p { margin: 0 0 10px 0; }
+  .body-text h4 {
+    font-family: 'Inter', sans-serif;
+    font-size: 12pt;
+    color: var(--navy);
+    margin: 14px 0 6px 0;
+    font-weight: 600;
+  }
+  .body-text ul, .body-text ol {
+    margin: 6px 0 10px 0;
+    padding-left: 22px;
+  }
+  .body-text li { margin-bottom: 4px; }
+  .body-text code {
+    background: #f1f2f6;
+    color: var(--navy);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9.5pt;
+    font-family: 'Consolas', 'Monaco', monospace;
+  }
+
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0.15in 0 0.2in 0;
+  }
+  .meta-pill {
+    font-size: 8.5pt;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #eef5ee;
+    color: var(--accent-dark);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 1px solid #cfe8d6;
+  }
+  .meta-pill.amber { background: #fdf4e3; color: #9a6b10; border-color: #f2dfb0; }
+  .meta-pill.purple { background: #f1ecfb; color: #5d3ab5; border-color: #dccef5; }
+  .meta-pill.navy { background: #e8ebf5; color: var(--navy); border-color: #ccd2e6; }
+
+  /* Footer page number */
+  .page-footer {
+    margin-top: auto;
+    padding-top: 0.25in;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5pt;
+    color: var(--muted);
+  }
+  .page-footer .brand { font-weight: 600; color: var(--navy); letter-spacing: 0.05em; }
+  .page-footer .num {
+    background: var(--navy);
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  @media print {
+    html, body { background: #fff; }
+    .page {
+      margin: 0;
+      box-shadow: none;
+      width: 100%;
+      min-height: 100vh;
+      padding: 0.5in 0.55in 0.6in 0.55in;
+    }
+    @page { size: Letter; margin: 0; }
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 — COVER -->
+<section class="page cover">
+  <div class="eyebrow">System Documentation</div>
+  <h1>Resonance Stringed Instruments</h1>
+  <hr />
+  <h2>Automated Inquiry &amp; Repair Triage System</h2>
+  <h3>n8n Workflow — System Documentation</h3>
+  <div class="date">April 15, 2026</div>
+  <p class="desc">
+    This document describes the end-to-end automated triage workflow that receives
+    customer instrument inquiries through a public webhook, validates and classifies
+    each submission, assigns turnaround commitments from a shared capacity register,
+    writes structured records to the production project board, and dispatches
+    category-specific customer confirmations. Dead-letter paths escalate incomplete
+    or unclassifiable requests to the Project Manager via Discord so no inquiry is
+    silently lost.
+  </p>
+  <div class="footer-mark">Confidential — Internal Operations Document</div>
+</section>
+
+<!-- PAGE 2 — WORKFLOW OVERVIEW -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">Architecture Overview</div>
+  </div>
+
+  <div class="section-subtitle">Section 01</div>
+  <h2 class="section-title">Workflow Architecture Overview</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill navy">23 Nodes</span>
+    <span class="meta-pill">3 Success Tracks</span>
+    <span class="meta-pill amber">Dead Letter: Missing Fields</span>
+    <span class="meta-pill purple">Dead Letter: Unclassified</span>
+  </div>
+
+  <div class="body-text">
+    <p>
+      The Resonance triage system is built on a single n8n workflow containing twenty-three nodes arranged across five independent execution paths. Every inquiry submitted through the public intake form arrives at a POST webhook, which serves as the single entry point for the entire automation. From that moment forward, the workflow takes full ownership of the inquiry — no human intervention is required for a standard submission to reach the correct team member with the correct turnaround attached.
+    </p>
+    <p>
+      Before any routing occurs, the workflow performs a strict validation check against six required fields: the customer's name, email address, phone number, instrument type, written description, and requested repair type. If any field is missing, the inquiry is diverted immediately to a dedicated error-handling lane, preserving the integrity of downstream data. Submissions that pass validation are enriched with a unique tracking identifier in the format <code>RSI-YYMMDD-XXXX</code>, which becomes the reference number used in every customer email, project board card, and internal log entry.
+    </p>
+    <p>
+      A Switch node sits at the heart of the workflow and performs the classification step. It inspects the description and repair-type fields using three parallel keyword regex patterns and assigns the inquiry to one of three streams: Urgent Repair, Sales and Consignment, or General Appraisal. Each stream runs as an independent track of five nodes that reads the live workshop capacity sheet, calculates a dynamic turnaround window, writes a card to the project board, and dispatches a personalised email to the customer.
+    </p>
+    <p>
+      The workflow is structured as a linear intake &rarr; validation &rarr; enrichment
+      &rarr; classification &rarr; fan-out pipeline with explicit error branches.
+      Customer submissions arrive at the public <code>POST /rsi-inquiry</code> webhook,
+      are normalized, and flow through a mandatory field validator that enforces the
+      presence of <code>name</code>, <code>email</code>, <code>phone</code>,
+      <code>instrumentType</code>, <code>description</code>, and <code>repairType</code>.
+    </p>
+    <h4>Core pipeline stages</h4>
+    <ol>
+      <li><strong>Intake</strong> — Webhook node receives JSON payload from the public inquiry form.</li>
+      <li><strong>Validation</strong> — Function node checks all six required fields; missing data routes to the amber Dead Letter path.</li>
+      <li><strong>Tracking ID generation</strong> — Produces a deterministic identifier in the format <code>RSI-YYMMDD-XXXX</code>.</li>
+      <li><strong>Classification</strong> — A regex-driven Switch node routes the inquiry into one of three operational streams: Urgent Repair, Sales &amp; Consignment, or General Appraisal. Any submission that fails to match falls through to the purple Unclassified Dead Letter path.</li>
+      <li><strong>Turnaround lookup</strong> — Each successful track reads the <em>Capacity</em> tab of the shared Google Sheet to calculate a committed delivery date based on current workshop load.</li>
+      <li><strong>Project board write</strong> — A row is appended to the <em>Project Board</em> tab with status, priority, due date, tracking ID, and customer metadata.</li>
+      <li><strong>Customer email</strong> — An HTML email template, tailored to the track, is dispatched as the automated acknowledgment.</li>
+    </ol>
+    <h4>Error branches</h4>
+    <p>
+      Dead letter paths do not email the customer. Instead, they post a color-coded
+      embed to the operations Discord channel so the Project Manager can triage the
+      record manually. This preserves the operational invariant that every submission
+      is either acknowledged to the customer or surfaced to a human.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 2</div>
+  </div>
+</section>
+
+<!-- PAGE 3 — URGENT REPAIR -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">Urgent Repair Track</div>
+  </div>
+
+  <div class="section-subtitle">Section 02 — Success Path</div>
+  <h2 class="section-title">Execution Path: Urgent Repair</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill">Execution #2297</span>
+    <span class="meta-pill">7.137s</span>
+    <span class="meta-pill navy">Priority: High</span>
+    <span class="meta-pill">Turnaround: 48–72h</span>
+  </div>
+
+  <div class="figure">
+    <img src="./screenshots/Success for set turn around Urgent.jpg" alt="Urgent Repair track active on workflow canvas" />
+    <div class="caption">Urgent Repair — the upper Switch branch is active; all five downstream nodes show green.</div>
+  </div>
+
+  <div class="body-text">
+    <p>
+      The Urgent Repair track activates when the classifier regex matches
+      high-priority keywords in the <code>repairType</code> and
+      <code>description</code> fields — for example <em>crack</em>, <em>broken</em>,
+      <em>unplayable</em>, <em>gig</em>, <em>tonight</em>, or <em>emergency</em>.
+      This is the fastest-commit track in the system.
+    </p>
+    <h4>Five-node chain</h4>
+    <ol>
+      <li><strong>Switch (Urgent output)</strong> — Confirms the inquiry matches the urgency pattern and forwards the enriched item.</li>
+      <li><strong>Capacity Lookup (Google Sheets)</strong> — Reads the current urgent-slot availability from the <em>Capacity</em> tab and computes a due date 48–72 hours out.</li>
+      <li><strong>Set Turnaround</strong> — Merges the calculated due date, <code>priority: high</code>, and status <code>NEW_URGENT</code> onto the item.</li>
+      <li><strong>Append to Project Board</strong> — Writes a new row to the <em>Project Board</em> tab with the tracking ID, customer name, instrument, due date, and priority.</li>
+      <li><strong>Send Urgent Email</strong> — Dispatches the urgent HTML template acknowledging the repair request, confirming the committed turnaround, and providing the tracking ID for follow-up.</li>
+    </ol>
+    <p>
+      Total execution time for this path is typically under 8 seconds, most of which
+      is spent on the two sequential Google Sheets round-trips. The email template
+      carries a red accent bar and prominent turnaround badge so the customer can
+      visually distinguish it from the standard acknowledgments.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 3</div>
+  </div>
+</section>
+
+<!-- PAGE 4 — SALES/CONSIGNMENT -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">Sales &amp; Consignment Track</div>
+  </div>
+
+  <div class="section-subtitle">Section 03 — Success Path</div>
+  <h2 class="section-title">Execution Path: Sales &amp; Consignment</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill">Execution #2304</span>
+    <span class="meta-pill">7.548s</span>
+    <span class="meta-pill navy">Priority: Medium</span>
+    <span class="meta-pill">Turnaround: 7 days</span>
+  </div>
+
+  <div class="figure">
+    <img src="./screenshots/Success for set turn around sales.jpg" alt="Sales and Consignment track active on workflow canvas" />
+    <div class="caption">Sales &amp; Consignment — the middle Switch branch is active; green indicators across the commercial chain.</div>
+  </div>
+
+  <div class="body-text">
+    <p>
+      The Sales &amp; Consignment track handles any inquiry where the customer is
+      looking to <em>buy</em>, <em>sell</em>, <em>consign</em>, <em>trade</em>, or
+      <em>value for sale</em> an instrument. The Switch regex matches those keywords
+      across <code>repairType</code> and <code>description</code>, routing qualifying
+      items into the commercial pipeline rather than the repair queue.
+    </p>
+    <h4>Track characteristics</h4>
+    <ul>
+      <li><strong>Due date:</strong> 7 calendar days from intake — enough time for the sales team to inspect, photograph, and price the instrument.</li>
+      <li><strong>Priority:</strong> <code>medium</code> — scheduled alongside standard bench work but never blocking urgent repairs.</li>
+      <li><strong>Capacity lookup:</strong> Reads the <em>Sales Intake</em> column of the Capacity tab so the due date reflects real pipeline load, not a flat SLA.</li>
+      <li><strong>Project Board row:</strong> Status <code>NEW_SALES</code>, with the consignment indicator flagged when matched.</li>
+    </ul>
+    <p>
+      The acknowledgment email uses the sales template — a warmer, more narrative
+      tone that sets expectations for the consignment intake appointment, provides
+      the tracking ID, and outlines the documentation the customer should bring
+      (provenance papers, original case, prior appraisals).
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 4</div>
+  </div>
+</section>
+
+<!-- PAGE 5 — APPRAISAL -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">General Appraisal Track</div>
+  </div>
+
+  <div class="section-subtitle">Section 04 — Success Path</div>
+  <h2 class="section-title">Execution Path: General Appraisal</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill">Execution #2318</span>
+    <span class="meta-pill">3.302s</span>
+    <span class="meta-pill navy">Priority: Low</span>
+    <span class="meta-pill">Turnaround: 14 days</span>
+    <span class="meta-pill">AMIS Standard</span>
+  </div>
+
+  <div class="figure">
+    <img src="./screenshots/Success for set turn around Appraisal.jpg" alt="General Appraisal track active on workflow canvas" />
+    <div class="caption">General Appraisal — the lower Switch branch is active; executes in ~3.3s, faster than the repair tracks.</div>
+  </div>
+
+  <div class="body-text">
+    <p>
+      The General Appraisal track handles valuation inquiries: insurance appraisals,
+      estate work, authentication, and written condition reports. The Switch regex
+      matches <em>appraisal</em>, <em>valuation</em>, <em>insurance</em>,
+      <em>authenticate</em>, and related terms. Because appraisal work does not
+      require a workshop bench slot, the commitment window is longer and the path
+      completes faster (~3.3s) than the repair tracks.
+    </p>
+    <h4>Track characteristics</h4>
+    <ul>
+      <li><strong>Due date:</strong> 14 calendar days from intake — accommodates research, comparable sales review, and AMIS-compliant report drafting.</li>
+      <li><strong>Priority:</strong> <code>low</code> — back-of-queue relative to active bench work, but with a firm committed date.</li>
+      <li><strong>Format note:</strong> The Project Board row flags the record for an <strong>AMIS (American Musical Instrument Society) standard format</strong> written appraisal, which governs the document template used downstream.</li>
+      <li><strong>Capacity lookup:</strong> Minimal — appraisals share a dedicated lane on the Capacity tab rather than contending with repair slots.</li>
+    </ul>
+    <p>
+      The acknowledgment email uses the appraisal template: a formal tone, explicit
+      statement of the AMIS-standard deliverable, fee schedule reference, and the
+      tracking ID the customer quotes on all correspondence until the written
+      report is delivered.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 5</div>
+  </div>
+</section>
+
+<!-- PAGE 6 — DEAD LETTER: MISSING FIELDS -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">Dead Letter — Missing Fields</div>
+  </div>
+
+  <div class="section-subtitle">Section 05 — Error Handling</div>
+  <h2 class="section-title">Error Handling: Missing Required Fields</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill amber">Execution #2334</span>
+    <span class="meta-pill amber">456 ms</span>
+    <span class="meta-pill amber">Amber Discord Embed</span>
+    <span class="meta-pill">No Customer Email</span>
+  </div>
+
+  <div class="figure">
+    <img src="./screenshots/Dead letter missing fields path.jpg" alt="Dead letter missing fields path active" />
+    <div class="caption">Dead Letter — Missing Fields. Validator fails fast; path completes in 456ms with a Discord alert.</div>
+  </div>
+
+  <div class="body-text">
+    <p>
+      This path fires whenever the validation node detects that one or more of the
+      six required fields is absent, empty, or structurally invalid (e.g., an email
+      that fails format validation or a phone field containing only whitespace).
+      The guarded fields are <code>name</code>, <code>email</code>, <code>phone</code>,
+      <code>instrumentType</code>, <code>description</code>, and <code>repairType</code>.
+    </p>
+    <h4>What the Discord embed contains</h4>
+    <ul>
+      <li><strong>Color:</strong> amber — signals degraded submission rather than a system failure.</li>
+      <li><strong>Title:</strong> <em>Incomplete Inquiry Received</em>.</li>
+      <li><strong>Field list:</strong> Each missing field is listed by name so the PM knows exactly what the customer failed to provide.</li>
+      <li><strong>Raw payload:</strong> The original webhook body is attached as a code block so the PM can see what did arrive.</li>
+      <li><strong>Source IP &amp; timestamp:</strong> For abuse triage.</li>
+    </ul>
+    <h4>Why no email is sent</h4>
+    <p>
+      Critically, this path does <strong>not</strong> send the customer an automated
+      acknowledgment. Two reasons drive this decision. First, the <code>email</code>
+      field itself may be the missing piece — there is no reliable address to send
+      to. Second, even if the email field is present, we do not want to commit to a
+      turnaround or generate a tracking ID for a record that cannot be progressed
+      without human clarification. Instead, the Project Manager receives the
+      Discord alert and reaches out through whatever channel the partial record
+      provides (phone, email, or inbound form source) to collect the missing
+      information before manually restarting the inquiry.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 6</div>
+  </div>
+</section>
+
+<!-- PAGE 7 — DEAD LETTER: UNCLASSIFIED -->
+<section class="page">
+  <div class="page-header">
+    <div class="left">Resonance Stringed Instruments | System Documentation</div>
+    <div class="right">Dead Letter — Unclassified</div>
+  </div>
+
+  <div class="section-subtitle">Section 06 — Error Handling</div>
+  <h2 class="section-title">Error Handling: Unclassified Inquiry</h2>
+
+  <div class="meta-strip">
+    <span class="meta-pill purple">Execution #2327</span>
+    <span class="meta-pill purple">416 ms</span>
+    <span class="meta-pill purple">Purple Discord Embed</span>
+    <span class="meta-pill">Tracking ID Issued</span>
+  </div>
+
+  <div class="figure">
+    <img src="./screenshots/Unclassified Alert Path.jpg" alt="Unclassified alert path active" />
+    <div class="caption">Unclassified Dead Letter — the Switch default branch fires when no regex matches.</div>
+  </div>
+
+  <div class="body-text">
+    <p>
+      The Unclassified path fires when the inquiry is well-formed — all six required
+      fields are present and structurally valid — but the classifier Switch is
+      unable to match it to any of the three streams. In practice this happens
+      when customers write free-form descriptions that avoid the obvious repair,
+      sales, and appraisal keywords, or when they submit requests that sit outside
+      the current taxonomy (e.g., workshops, rental, educational inquiries).
+    </p>
+    <h4>What the Discord embed contains</h4>
+    <ul>
+      <li><strong>Color:</strong> purple — distinct from amber so the PM can tell at a glance whether the issue is data quality or taxonomy drift.</li>
+      <li><strong>Title:</strong> <em>Unclassified Inquiry — Manual Triage Required</em>.</li>
+      <li><strong>Tracking ID:</strong> Unlike the Missing Fields path, a tracking ID <strong>is</strong> generated here (format <code>RSI-YYMMDD-XXXX</code>) and included in the embed. The record is valid, just uncategorized.</li>
+      <li><strong>Customer summary:</strong> Name, instrument type, and the full description so the PM can classify without opening Sheets.</li>
+      <li><strong>Suggested categories:</strong> Nearest-match hints where the regex engine scored non-zero but below threshold.</li>
+    </ul>
+    <h4>Manual classification flow</h4>
+    <p>
+      Because the tracking ID is already issued, the PM can reply to the customer
+      using that ID as the reference and then manually append the record to the
+      correct Project Board row. Over time, recurring unclassified patterns inform
+      new regex entries in the Switch node — the workflow&rsquo;s taxonomy grows from
+      observed traffic rather than up-front guesswork.
+    </p>
+  </div>
+
+  <div class="page-footer">
+    <div class="brand">Resonance Stringed Instruments</div>
+    <div>System Documentation — April 15, 2026</div>
+    <div class="num">Page 7</div>
+  </div>
+</section>
+
+</body>
+</html>

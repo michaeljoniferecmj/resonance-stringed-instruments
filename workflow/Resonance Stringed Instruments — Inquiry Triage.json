@@ -1,0 +1,1429 @@
+{
+  "name": "Resonance Stringed Instruments — Inquiry Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rsi-inquiry",
+        "options": {}
+      },
+      "id": "98b27dca-6343-47ae-829c-f6c00de9dcbc",
+      "name": "RSI Inquiry Intake",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1728,
+        464
+      ],
+      "webhookId": "rsi-inquiry-webhook-001"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-validate-name",
+              "leftValue": "={{ $json.body.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-validate-email",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-validate-phone",
+              "leftValue": "={{ $json.body.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-validate-instrumentType",
+              "leftValue": "={{ $json.body.instrumentType }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-validate-description",
+              "leftValue": "={{ $json.body.description }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-validate-repairType",
+              "leftValue": "={{ $json.body.repairType }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d6dd8ba6-a855-4f85-b1d4-1eb7f781c421",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1456,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dl-mf-0001",
+              "name": "deadLetterReason",
+              "value": "Missing Required Fields",
+              "type": "string"
+            },
+            {
+              "id": "dl-mf-0002",
+              "name": "deadLetterDetail",
+              "value": "One or more required fields absent: name, email, phone, instrumentType, description, repairType",
+              "type": "string"
+            },
+            {
+              "id": "dl-mf-0003",
+              "name": "rawPayload",
+              "value": "={{ JSON.stringify($input.first().json) }}",
+              "type": "string"
+            },
+            {
+              "id": "dl-mf-0004",
+              "name": "flaggedAt",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e50e62bc-6f88-45a2-90e2-03b3c946ce33",
+      "name": "Dead Letter — Missing Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1152,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1493663848245362769/TB8y8PTpRTvLT-x6HqsIduXPKfyeplLsSYIFvZ7WCvTaWlCEbvSJ_6u0dg18pRVe8Wxd",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"content\": \"**[RSI Triage] Dead Letter — Missing Required Fields**\", \"embeds\": [ { \"title\": \"Malformed Inquiry Submission\", \"color\": 15105570, \"fields\": [ { \"name\": \"Reason\", \"value\": $json.deadLetterReason, \"inline\": false }, { \"name\": \"Detail\", \"value\": $json.deadLetterDetail, \"inline\": false }, { \"name\": \"Raw Payload\", \"value\": ($json.rawPayload || \"\").substring(0, 800), \"inline\": false }, { \"name\": \"Flagged At\", \"value\": $json.flaggedAt, \"inline\": true } ], \"footer\": { \"text\": \"Resonance Stringed Instruments — Inquiry Triage\" } } ] }) }}",
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "bebd6b9c-50ca-424d-b782-45bf48938ff1",
+      "name": "Discord — Dead Letter Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -896,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst body = item.body || item;\nconst now = new Date();\nconst yy = String(now.getFullYear()).slice(2);\nconst mm = String(now.getMonth() + 1).padStart(2, '0');\nconst dd = String(now.getDate()).padStart(2, '0');\nconst rand = String(Math.floor(1000 + Math.random() * 9000));\nconst trackingId = `RSI-${yy}${mm}${dd}-${rand}`;\nconst name = String(body.name || '').trim();\nconst email = String(body.email || '').trim().toLowerCase();\nconst phone = String(body.phone || '').trim();\nconst instrumentType = String(body.instrumentType || '').trim();\nconst description = String(body.description || '').trim();\nconst repairType = String(body.repairType || '').trim().toLowerCase();\nconst urgency = String(body.urgency || 'flexible').trim().toLowerCase();\nconst budget = String(body.budget || 'not specified').trim();\nconst submittedAt = now.toISOString();\nconst classificationText = `${repairType} ${description} ${urgency}`.toLowerCase();\nreturn [{ json: { trackingId, name, email, phone, instrumentType, description, repairType, urgency, budget, submittedAt, classificationText } }];"
+      },
+      "id": "173b4df0-31cd-4583-9456-167b6eb4af1a",
+      "name": "Enrich & Generate Tracking ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1168,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cls-urgent",
+                    "leftValue": "={{ $json.classificationText }}",
+                    "rightValue": "(crack|broken|snapped|bridge|sound.?post|seam|emergency|asap|urgent|damage|warped|bow.?rehair|peg|loose|detach|split|fracture|chip|neck|fingerboard|structural)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Urgent Repair"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cls-sales",
+                    "leftValue": "={{ $json.classificationText }}",
+                    "rightValue": "(sell|consign|consignment|sale|\\bpurchase\\b|buy|valuation for sale|listing|trade|commission|price inquiry|how much.*worth|looking to sell|acquisition)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sales/Consignment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cls-appraisal",
+                    "leftValue": "={{ $json.classificationText }}",
+                    "rightValue": "(apprais|appraisal|value|worth|insurance|certificate|provenance|authenticate|condition report|inspection|estimate|heritage|assess|fair market|written report|maintenance|general\n  question|general inquiry|question about|schedule)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "General Appraisal"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unclassified"
+        }
+      },
+      "id": "f1f49699-a721-4ffd-a75a-99c886ce1125",
+      "name": "Classify Inquiry",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -896,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dl-uc-0001",
+              "name": "deadLetterReason",
+              "value": "Classification Failed — No Keyword Match",
+              "type": "string"
+            },
+            {
+              "id": "dl-uc-0002",
+              "name": "deadLetterDetail",
+              "value": "Submission did not match Urgent Repair, Sales/Consignment, or General Appraisal keyword patterns",
+              "type": "string"
+            },
+            {
+              "id": "dl-uc-0003",
+              "name": "flaggedAt",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "15313504-83f4-4238-89c7-2b7091187cf1",
+      "name": "Dead Letter — Unclassified",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://discord.com/api/webhooks/1493663848245362769/TB8y8PTpRTvLT-x6HqsIduXPKfyeplLsSYIFvZ7WCvTaWlCEbvSJ_6u0dg18pRVe8Wxd",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ \"content\": \"**[RSI Triage] Dead Letter — Unclassified Inquiry**\", \"embeds\": [ { \"title\": \"Inquiry Failed Classification\", \"color\": 10038562, \"fields\": [ { \"name\": \"Tracking ID\", \"value\": $json.trackingId || \"N/A\", \"inline\": true }, { \"name\": \"Reason\", \"value\": $json.deadLetterReason, \"inline\": false }, { \"name\": \"Detail\", \"value\": $json.deadLetterDetail, \"inline\": false }, { \"name\": \"Description\", \"value\": ($json.description || \"\").substring(0, 300), \"inline\": false }, { \"name\": \"Repair Type\", \"value\": $json.repairType || \"N/A\", \"inline\": true }, { \"name\": \"Email\", \"value\": $json.email || \"N/A\", \"inline\": true }, { \"name\": \"Flagged At\", \"value\": $json.flaggedAt, \"inline\": true } ], \"footer\": { \"text\": \"Resonance Stringed Instruments — Inquiry Triage\" } } ] }) }}",
+        "options": {
+          "response": {
+            "response": {}
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "6c1cecc9-f022-444b-88c7-079d678f2a2f",
+      "name": "Discord — Unclassified Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -384,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-urg-0001",
+              "name": "category",
+              "value": "Urgent Repair",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "48a44a9e-9128-4706-939b-b85c9af37aa0",
+      "name": "Set Category — Urgent Repair",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Capacity",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "487a0332-f86e-4b02-9b73-1229c15378fa",
+      "name": "Read Capacity — Urgent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -368,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": " const inquiry = $('Set Category — Urgent Repair').first().json;\n  const rows = $input.all();\n  let match = rows.find(r => (r.json['Repair Type'] || '').toLowerCase().trim() === inquiry.repairType.toLowerCase().trim());\n  if (!match) match = rows.find(r => (r.json['Category'] || '').toLowerCase().trim() === inquiry.category.toLowerCase().trim());\n  let turnaroundValue = '';\n  if (match) {\n    const tKey = Object.keys(match.json).find(k => k.toLowerCase().includes('turnaround'));\n    turnaroundValue = tKey ? match.json[tKey] : '';\n  }\n  const turnaround = turnaroundValue ? `${turnaroundValue} business days` : 'Contact us for current availability';\n  const notesKey = match ? Object.keys(match.json).find(k => k.toLowerCase().includes('notes')) : null;\n  const workshopNote = (match && notesKey) ? (match.json[notesKey] || '') : '';\n  return [{ json: { ...inquiry, turnaround, workshopNote } }];"
+      },
+      "id": "209b3975-af9b-4e64-85b6-50648cc28663",
+      "name": "Set Turnaround — Urgent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1036937745,
+          "mode": "list",
+          "cachedResultName": "Project Board",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=1036937745"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tracking ID": "={{ $json.trackingId }}",
+            "Submitted At": "={{ $json.submittedAt }}",
+            "Customer Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ \"'\" + $json.phone }}",
+            "Instrument Type": "={{ $json.instrumentType }}",
+            "Repair Type": "={{ $json.repairType }}",
+            "Category Label": "={{ $json.category }}",
+            "Description": "={{ $json.description }}",
+            "Turnaround": "={{ $json.turnaround }}",
+            "Due Date": "={{ (() => { const d = new Date($json.submittedAt); d.setDate(d.getDate() + 3); return d.toISOString().split('T')[0]; })() }}",
+            "Status": "Open",
+            "Priority": "High",
+            "Workshop Notes": "={{ $json.workshopNote }}"
+          },
+          "matchingColumns": [
+            "Tracking ID"
+          ],
+          "schema": [
+            {
+              "id": "Tracking ID",
+              "displayName": "Tracking ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Instrument Type",
+              "displayName": "Instrument Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Repair Type",
+              "displayName": "Repair Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Category Label",
+              "displayName": "Category Label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Turnaround",
+              "displayName": "Turnaround",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Due Date",
+              "displayName": "Due Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Workshop Notes",
+              "displayName": "Workshop Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "32157ed9-3f5e-4afe-91c6-71796035c6c2",
+      "name": "Create Card — Urgent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "workshop@resonancestringedinstruments.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "=[{{ $json['Tracking ID'] }}] Your Urgent Repair Inquiry — Resonance Stringed Instruments",
+        "html": "=<p>Dear {{ $json['Customer Name'] }},</p>\n<p>Thank you for reaching out to Resonance Stringed Instruments. We have received your urgent repair inquiry and our workshop team has been notified.</p>\n<p><strong>Your Reference Number:</strong> {{ $json['Tracking ID'] }}<br>\n<strong>Instrument:</strong> {{ $json['Instrument Type'] }}<br>\n<strong>Repair Requested:</strong> {{ $json['Repair Type'] }}<br>\n<strong>Estimated Turnaround:</strong> {{ $json.Turnaround }}</p>\n{{ $json.workshopNote ? '<p><em>Workshop note: ' + $json.workshopNote + '</em></p>' : '' }}\n<p>Given the nature of your repair, we ask that you bring the instrument in as soon as possible. Our workshop accepts drop-offs Monday through Friday, 9am – 5pm. Please quote your reference number at the front desk.</p>\n<p>We will contact you within one business day to confirm the intake appointment and provide a detailed estimate. If your situation is time-critical, please call us directly at <strong>(555) 012-3456</strong> and quote <strong>{{ $json['Tracking ID'] }}</strong>.</p>\n<p>Warm regards,<br><strong>The Resonance Workshop Team</strong><br>Resonance Stringed Instruments</p>\n",
+        "options": {}
+      },
+      "id": "9689d991-b457-4893-9f18-29fe7f6c7ead",
+      "name": "Send Email — Urgent Repair",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        192
+      ],
+      "webhookId": "cd9ca039-2fc1-4278-bfae-21bf8613392a",
+      "credentials": {
+        "smtp": {
+          "id": "15I8TtSrEk2pnXs6",
+          "name": "SMTP account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-sal-0001",
+              "name": "category",
+              "value": "Sales/Consignment",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "b67d5aed-cc0b-4879-a750-9a6c3f36451d",
+      "name": "Set Category — Sales",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Capacity",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "23493a2e-5203-4b05-9129-c4261e34692b",
+      "name": "Read Capacity — Sales",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -368,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": " const inquiry = $('Set Category — Sales').first().json;\n  const rows = $input.all();\n  let match = rows.find(r => (r.json['Repair Type'] || '').toLowerCase().trim() === inquiry.repairType.toLowerCase().trim());\n  if (!match) match = rows.find(r => (r.json['Category'] || '').toLowerCase().trim() === inquiry.category.toLowerCase().trim());\n  let turnaroundValue = '';\n  if (match) {\n    const tKey = Object.keys(match.json).find(k => k.toLowerCase().includes('turnaround'));\n    turnaroundValue = tKey ? match.json[tKey] : '';\n  }\n  const turnaround = turnaroundValue ? `${turnaroundValue} business days` : 'Contact us for current availability';\n  const notesKey = match ? Object.keys(match.json).find(k => k.toLowerCase().includes('notes')) : null;\n  const workshopNote = (match && notesKey) ? (match.json[notesKey] || '') : '';\n  return [{ json: { ...inquiry, turnaround, workshopNote } }];"
+      },
+      "id": "7e5f31b1-d017-4183-a65c-007cc15d75cd",
+      "name": "Set Turnaround — Sales",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1036937745,
+          "mode": "list",
+          "cachedResultName": "Project Board",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=1036937745"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tracking ID": "={{ $json.trackingId }}",
+            "Submitted At": "={{ $json.submittedAt }}",
+            "Customer Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ \"'\" + $json.phone }}",
+            "Instrument Type": "={{ $json.instrumentType }}",
+            "Repair Type": "={{ $json.repairType }}",
+            "Category Label": "={{ $json.category }}",
+            "Description": "={{ $json.description }}",
+            "Turnaround": "={{ $json.turnaround }}",
+            "Workshop Notes": "={{ $json.workshopNote }}",
+            "Status": "Open",
+            "Priority": "Medium",
+            "Due Date": "={{ (() => { const d = new Date($json.submittedAt); d.setDate(d.getDate() + 7); return d.toISOString().split('T')[0]; })() }}"
+          },
+          "matchingColumns": [
+            "Tracking ID"
+          ],
+          "schema": [
+            {
+              "id": "Tracking ID",
+              "displayName": "Tracking ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instrument Type",
+              "displayName": "Instrument Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Repair Type",
+              "displayName": "Repair Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category Label",
+              "displayName": "Category Label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Turnaround",
+              "displayName": "Turnaround",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due Date",
+              "displayName": "Due Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workshop Notes",
+              "displayName": "Workshop Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "36c3ee1f-a9ca-4e8c-87e5-fdc641d82bd3",
+      "name": "Create Card — Sales",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "workshop@resonancestringedinstruments.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "=[{{ $json['Tracking ID'] }}] Your Sales & Consignment Inquiry — Resonance Stringed Instruments",
+        "html": "=<p>Dear {{ $json['Customer Name'] }},</p>\n<p>Thank you for your interest in selling or consigning your {{ $json['Instrument Type'] }} with Resonance Stringed Instruments. We have logged your inquiry and a member of our acquisitions team will be in touch shortly.</p>\n<p><strong>Your Reference Number:</strong> {{ $json['Tracking ID'] }}<br>\n<strong>Instrument:</strong> {{ $json['Instrument Type'] }}<br>\n<strong>Request Type:</strong> {{ $json['Repair Type'] }}<br>\n<strong>Expected Response Time:</strong> {{ $json.Turnaround }}</p>\n{{ $json.workshopNote ? '<p><em>Note: ' + $json.workshopNote + '</em></p>' : '' }}\n<p>To help us prepare an accurate assessment, please have the following ready when we contact you:</p>\n<ul>\n  <li>Any known provenance documents, labels, or certificates</li>\n  <li>A brief playing or condition history</li>\n  <li>Photos of the instrument (front, back, scroll, and label if visible)</li>\n</ul>\n<p>We look forward to speaking with you about your {{ $json['Instrument Type'] }}.</p>\n<p>Warm regards,<br><strong>The Resonance Acquisitions Team</strong><br>Resonance Stringed Instruments</p>\n",
+        "options": {}
+      },
+      "id": "2199b191-ab0a-4b9a-8c49-ec95ec55318a",
+      "name": "Send Email — Sales/Consignment",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        416
+      ],
+      "webhookId": "5e39b8ac-d749-4657-a61f-007b3454d66d",
+      "credentials": {
+        "smtp": {
+          "id": "15I8TtSrEk2pnXs6",
+          "name": "SMTP account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-app-0001",
+              "name": "category",
+              "value": "General Appraisal",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fb775338-4e2f-4937-ac1b-63561d4b13db",
+      "name": "Set Category — General Appraisal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Capacity",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "68593da7-78c7-4c00-b2e5-783219ce999f",
+      "name": "Read Capacity — Appraisal",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -368,
+        640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inquiry = $('Set Category — General Appraisal').first().json;\n  const rows = $input.all();\n  let match = rows.find(r => (r.json['Repair Type'] || '').toLowerCase().trim() === inquiry.repairType.toLowerCase().trim());\n  if (!match) match = rows.find(r => (r.json['Category'] || '').toLowerCase().trim() === inquiry.category.toLowerCase().trim());\n  let turnaroundValue = '';\n  if (match) {\n    const tKey = Object.keys(match.json).find(k => k.toLowerCase().includes('turnaround'));\n    turnaroundValue = tKey ? match.json[tKey] : '';\n  }\n  const turnaround = turnaroundValue ? `${turnaroundValue} business days` : 'Contact us for current availability';\n  const notesKey = match ? Object.keys(match.json).find(k => k.toLowerCase().includes('notes')) : null;\n  const workshopNote = (match && notesKey) ? (match.json[notesKey] || '') : '';\n  return [{ json: { ...inquiry, turnaround, workshopNote } }];"
+      },
+      "id": "26a1e9aa-0b6e-4cc7-8f87-e5c5e571c71b",
+      "name": "Set Turnaround — Appraisal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY",
+          "mode": "list",
+          "cachedResultName": "RSI - Resonance Stringed Instruments ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1036937745,
+          "mode": "list",
+          "cachedResultName": "Project Board",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1hsbZNfc_bUKRRFYeCxk8YbGBHDblaIUi05Wsjmr3LfY/edit#gid=1036937745"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tracking ID": "={{ $json.trackingId }}",
+            "Submitted At": "={{ $json.submittedAt }}",
+            "Customer Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ \"'\" + $json.phone }}",
+            "Instrument Type": "={{ $json.instrumentType }}",
+            "Repair Type": "={{ $json.repairType }}",
+            "Category Label": "={{ $json.category }}",
+            "Description": "={{ $json.description }}",
+            "Turnaround": "={{ $json.turnaround }}",
+            "Due Date": "={{ (() => { const d = new Date($json.submittedAt); d.setDate(d.getDate() + 14); return d.toISOString().split('T')[0]; })() }}",
+            "Status": "Open",
+            "Priority": "Low",
+            "Workshop Notes": "={{ $json.workshopNote }}"
+          },
+          "matchingColumns": [
+            "Tracking ID"
+          ],
+          "schema": [
+            {
+              "id": "Tracking ID",
+              "displayName": "Tracking ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Instrument Type",
+              "displayName": "Instrument Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Repair Type",
+              "displayName": "Repair Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category Label",
+              "displayName": "Category Label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Turnaround",
+              "displayName": "Turnaround",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due Date",
+              "displayName": "Due Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Workshop Notes",
+              "displayName": "Workshop Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d41e4b00-aa8d-45d0-88d9-5e107ed4e379",
+      "name": "Create Card — Appraisal",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        176,
+        640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "rs6Kp0o6kRh1c3RY",
+          "name": "Google Sheets account Yam"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "workshop@resonancestringedinstruments.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "=[{{ $json['Tracking ID'] }}] Your Appraisal Inquiry — Resonance Stringed Instruments",
+        "html": "=<p>Dear {{ $json['Customer Name'] }},</p>\n<p>Thank you for contacting Resonance Stringed Instruments regarding an appraisal for your {{ $json['Instrument Type'] }}. We have received your inquiry and will assign a senior luthier to review it.</p>\n<p><strong>Your Reference Number:</strong> {{ $json['Tracking ID'] }}<br>\n<strong>Instrument:</strong> {{ $json['Instrument Type'] }}<br>\n<strong>Service Requested:</strong> {{ $json['Repair Type'] }}<br>\n<strong>Estimated Turnaround:</strong> {{ $json.Turnaround }}</p>\n{{ $json.workshopNote ? '<p><em>Appraiser note: ' + $json.workshopNote + '</em></p>' : '' }}\n<p>Our appraisals follow the American Musical Instrument Society (AMIS) standard format and are accepted by most insurance providers. The written report includes:</p>\n<ul>\n  <li>Physical description and measurements</li>\n  <li>Attribution and provenance assessment</li>\n  <li>Current fair market and replacement values</li>\n  <li>Condition grading and photograph record</li>\n</ul>\n<p>An appraiser will reach out within the timeframe above to schedule your in-person or courier-based assessment. Please keep your reference number handy: <strong>{{ $json['Tracking ID'] }}</strong>.</p>\n<p>Warm regards,<br><strong>The Resonance Appraisal Team</strong><br>Resonance Stringed Instruments</p>\n",
+        "options": {}
+      },
+      "id": "b1c0efc8-32dd-4e77-87ff-1eb7b293eabe",
+      "name": "Send Email — General Appraisal",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        640
+      ],
+      "webhookId": "b3fb5b75-73b3-4ede-ba57-751d4bb0e470",
+      "credentials": {
+        "smtp": {
+          "id": "15I8TtSrEk2pnXs6",
+          "name": "SMTP account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RSI Inquiry Intake": {
+      "main": [
+        [
+          {
+            "node": "Validate Required Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Required Fields": {
+      "main": [
+        [
+          {
+            "node": "Enrich & Generate Tracking ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dead Letter — Missing Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dead Letter — Missing Fields": {
+      "main": [
+        [
+          {
+            "node": "Discord — Dead Letter Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich & Generate Tracking ID": {
+      "main": [
+        [
+          {
+            "node": "Classify Inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Inquiry": {
+      "main": [
+        [
+          {
+            "node": "Set Category — Urgent Repair",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Category — Sales",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Category — General Appraisal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dead Letter — Unclassified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dead Letter — Unclassified": {
+      "main": [
+        [
+          {
+            "node": "Discord — Unclassified Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Category — Urgent Repair": {
+      "main": [
+        [
+          {
+            "node": "Read Capacity — Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Capacity — Urgent": {
+      "main": [
+        [
+          {
+            "node": "Set Turnaround — Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Turnaround — Urgent": {
+      "main": [
+        [
+          {
+            "node": "Create Card — Urgent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Card — Urgent": {
+      "main": [
+        [
+          {
+            "node": "Send Email — Urgent Repair",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Category — Sales": {
+      "main": [
+        [
+          {
+            "node": "Read Capacity — Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Capacity — Sales": {
+      "main": [
+        [
+          {
+            "node": "Set Turnaround — Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Turnaround — Sales": {
+      "main": [
+        [
+          {
+            "node": "Create Card — Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Card — Sales": {
+      "main": [
+        [
+          {
+            "node": "Send Email — Sales/Consignment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Category — General Appraisal": {
+      "main": [
+        [
+          {
+            "node": "Read Capacity — Appraisal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Capacity — Appraisal": {
+      "main": [
+        [
+          {
+            "node": "Set Turnaround — Appraisal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Turnaround — Appraisal": {
+      "main": [
+        [
+          {
+            "node": "Create Card — Appraisal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Card — Appraisal": {
+      "main": [
+        [
+          {
+            "node": "Send Email — General Appraisal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "44642127-0b65-4124-a305-be3763a17b97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4bf672f1b727d007d29f02266598c9ea41c40b80fb034305c5c83e5174bf7304"
+  },
+  "id": "uQeFZt442Tpx3F45",
+  "tags": [
+    {
+      "updatedAt": "2026-04-10T20:14:32.762Z",
+      "createdAt": "2026-04-10T20:14:32.762Z",
+      "id": "Luvmv5rjMDhwW7hi",
+      "name": "triage"
+    },
+    {
+      "name": "repair-shop",
+      "id": "nE4V1EHxXltHttBd",
+      "updatedAt": "2026-04-14T11:40:56.057Z",
+      "createdAt": "2026-04-14T11:40:56.057Z"
+    },
+    {
+      "name": "orchestral",
+      "id": "2EtjOq9EWVP69Cgk",
+      "updatedAt": "2026-04-14T11:40:56.058Z",
+      "createdAt": "2026-04-14T11:40:56.058Z"
+    }
+  ]
+}
